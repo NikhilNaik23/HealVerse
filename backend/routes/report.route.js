@@ -41,7 +41,7 @@ router.get("/patient", protectRoute, getReportsOfLoggedInPatient);
 // @desc get reports of logged in doctors
 // @access Doctor/Private
 router.get(
-  "/patient",
+  "/doctor",
   protectRoute,
   authorizeRoles("doctor"),
   getReportsOfLoggedInDoctors

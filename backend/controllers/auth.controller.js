@@ -119,10 +119,73 @@ export const getProfile = async (req, res) => {
   }
 };
 
+const sendStaffSetupEmail = async (authUser) => {
+  const token = generateTokenForSetPassword(authUser._id, authUser.role);
+  const frontendUrl = process.env.CLIENT_URL || "http://localhost:5173";
+  const url = `${frontendUrl}/set-password?token=${token}`;
+  const html = `
+    <p>Hi,</p>
+    <p>You have been registered as a staff member on HealVerse HMS.</p>
+    <p>Please click the link below to set your password and activate your account:</p>
+    <a href="${url}">${url}</a>
+    <p>This link will expire in 15 minutes.</p>
+    <p>If you did not expect this email, please ignore it.</p>
+    <br/>
+    <p>Thanks,<br/>HealVerse Team</p>
+  `;
+
+  const emailResult = await sendEmail({
+    to: authUser.email,
+    subject: "Set Your HealVerse Staff Password",
+    html,
+  });
+
+  if (!emailResult.success) {
+    console.warn(
+      "Warning: Failed to send password setup email:",
+      emailResult.error
+    );
+  }
+  return emailResult;
+};
+
+export const provisionStaffAuth = async ({ email, linkedProfileId }) => {
+  const existingAuth = await Auth.findOne({ email });
+  if (existingAuth && !existingAuth.isPasswordSet) {
+    await sendStaffSetupEmail(existingAuth);
+    return {
+      status: 200,
+      alreadyExisted: true,
+      message:
+        "This account already exists but password wasn't set. New setup link sent.",
+      auth: existingAuth,
+    };
+  }
+  if (existingAuth) {
+    return {
+      status: 409,
+      error: "This email is already associated with an account. Try logging in.",
+    };
+  }
+
+  const auth = await Auth.create({
+    email,
+    role: "Staff",
+    linkedProfileId,
+    isPasswordSet: false,
+  });
+  await sendStaffSetupEmail(auth);
+  return {
+    status: 201,
+    alreadyExisted: false,
+    message: "Staff registration successful. Password setup email sent.",
+    auth,
+  };
+};
+
 export const registerStaff = async (req, res) => {
   const { email, linkedProfileId } = req.body;
   try {
-    const existingAuth = await Auth.findOne({ email });
     const validStaff = await Staff.findById(linkedProfileId);
     if (!validStaff) {
       return res.status(404).json({ error: "Staff not found" });
@@ -132,75 +195,14 @@ export const registerStaff = async (req, res) => {
         .status(400)
         .json({ error: "Email does not match with staff's mail" });
     }
-    if (existingAuth && !existingAuth.isPasswordSet) {
-      const token = generateTokenForSetPassword(
-        existingAuth._id,
-        existingAuth.role
-      );
-      const url = `http://localhost:5000/api/set-password?token=${token}`;
-      const html = `
-        <p>Hi,</p>
-        <p>You were already registered as a staff member on HealVerse HMS, but hadn't set your password yet.</p>
-        <p>Here's a new link to set it:</p>
-        <a href="${url}">${url}</a>
-        <p>This link will expire in 15 minutes.</p>
-        <br/>
-        <p>Thanks,<br/>HealVerse Team</p>
-      `;
 
-      const emailResult = await sendEmail({
-        to: email,
-        subject: "Set Your HealVerse Staff Password",
-        html,
-      });
-
-      return res.status(200).json({
-        message:
-          "This account already exists but password wasn't set. New setup link sent.",
-      });
+    const result = await provisionStaffAuth({ email, linkedProfileId });
+    if (result.error) {
+      return res.status(result.status).json({ error: result.error });
     }
-
-    if (existingAuth) {
-      return res.status(409).json({
-        error:
-          "This email is already associated with an account. Try logging in.",
-      });
-    }
-    const auth = await Auth.create({
-      email,
-      role: "Staff",
-      linkedProfileId,
-      isPasswordSet: false,
-    });
-    const token = generateTokenForSetPassword(auth._id, auth.role);
-    const url = `http://localhost:5000/api/set-password?token=${token}`;
-    const html = `
-      <p>Hi,</p>
-      <p>You have been registered as a staff member on HealVerse HMS.</p>
-      <p>Please click the link below to set your password and activate your account:</p>
-      <a href="${url}">${url}</a>
-      <p>This link will expire in 15 minutes.</p>
-      <p>If you did not expect this email, please ignore it.</p>
-      <br/>
-      <p>Thanks,<br/>HealVerse Team</p>
-    `;
-
-    const emailResult = await sendEmail({
-      to: email,
-      subject: "Set Your HealVerse Staff Password",
-      html,
-    });
-
-    if (!emailResult.success) {
-      console.warn(
-        "Warning: Failed to send password setup email:",
-        emailResult.error
-      );
-    }
-
-    return res.status(201).json({
-      message: "Staff registration successful. Password setup email sent.",
-      auth,
+    return res.status(result.status).json({
+      message: result.message,
+      ...(result.alreadyExisted ? {} : { auth: result.auth }),
     });
   } catch (error) {
     console.error("registerStaff Error:", error);
@@ -250,7 +252,8 @@ export const forgotPassword = async (req, res) => {
     auth.isPasswordSet = false;
     await auth.save();
     const token = generateTokenForSetPassword(auth._id, auth.role);
-    const url = `http://localhost:5000/api/reset-password?token=${token}`;
+    const frontendUrl = process.env.CLIENT_URL || "http://localhost:5173";
+    const url = `${frontendUrl}/reset-password?token=${token}`;
     const html = `
   <p>Hi,</p>
   <p>You recently requested to reset your password on HealVerse HMS.</p>

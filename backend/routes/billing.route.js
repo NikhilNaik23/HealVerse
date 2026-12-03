@@ -3,6 +3,7 @@ import {
   finalizeTheBill,
   getBillByAdmissionId,
   getBillsByPatientId,
+  markBillAsPaid
 } from "../controllers/billing.controller.js";
 import { validateObjectId } from "../middlewares/validations.js";
 import {
@@ -52,7 +53,7 @@ router.patch(
   protectRoute,
   authorizeRoles("admin", "receptionist"),
   validateObjectId,
-  finalizeTheBill
+  markBillAsPaid
 );
 
 export default router;

@@ -6,13 +6,13 @@ import {
   getAllSurgeries,
   getSurgeryById,
   updateSurgery,
+  markSurgeryAsCompleted
 } from "../controllers/surgery.controller.js";
 import { authorizeRoles, protectRoute } from "../middlewares/protectRoute.js";
 import {
   validateObjectId,
   validateSurgery,
 } from "../middlewares/validations.js";
-import { markFollowUpComplete } from "../controllers/treatment.controller.js";
 const router = express.Router();
 
 router.post(
@@ -47,7 +47,7 @@ router.patch(
   protectRoute,
   authorizeRoles("admin", "doctor"),
   validateObjectId,
-  markFollowUpComplete
+  markSurgeryAsCompleted
 );
 router.patch(
   "/:id/cancel",

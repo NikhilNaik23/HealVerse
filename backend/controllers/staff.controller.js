@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Staff from "../models/staff.model.js";
 import Department from "../models/department.model.js";
 import Hospital from "../models/hospital.model.js";
+import { provisionStaffAuth } from "./auth.controller.js";
 
 const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
 
@@ -66,9 +67,17 @@ export const createStaff = async (req, res) => {
       $addToSet: { staffList: staff._id },
     });
 
-    return res
-      .status(201)
-      .json({ message: "Staff created successfully", staff });
+    const authResult = await provisionStaffAuth({
+      email: staff.email,
+      linkedProfileId: staff._id,
+    });
+
+    return res.status(201).json({
+      message: authResult.error
+        ? "Staff created, but auth setup skipped: " + authResult.error
+        : "Staff created and password setup email sent",
+      staff,
+    });
   } catch (error) {
     console.error("createStaff error:", error);
     return res.status(500).json({ error: "Internal Server Error" });

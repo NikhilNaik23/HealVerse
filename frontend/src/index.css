@@ -1,1 +1,34 @@
 @import "tailwindcss";
+
+@theme {
+  --color-coral: #FF8882;
+  --color-coral-dark: #E86B65;
+  --color-peach: #FFC2B4;
+  --color-sky: #60C1E5;
+  --color-sky-dark: #3EA6CE;
+  --color-ice: #A0E0EF;
+}
+
+@layer base {
+  body {
+    background-color: #F6FAFC;
+    color: #1E293B;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+}
+
+/* Custom scrollbar for clean clinical UI */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #F1F5F9;
+}
+::-webkit-scrollbar-thumb {
+  background: #A0E0EF;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #60C1E5;
+}

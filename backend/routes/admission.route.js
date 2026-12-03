@@ -67,7 +67,7 @@ router.patch(
   transferAdmission
 );
 router.get(
-  "/:id,patient",
+  "/:id/patient",
   protectRoute,
   authorizePatientOrStaff,
   authorizeRoles("admin", "doctor", "receptionist"),
